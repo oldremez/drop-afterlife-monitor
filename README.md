@@ -12,7 +12,17 @@ The sections are hardcoded in `js/script.js` using:
 - `dassetDenom`
 - `assetDenom`
 
-Right now the computed numbers are demo-derived deterministically from those inputs. If you want real on-chain values, replace `computeSectionMetrics()` with the appropriate RPC/LCD queries.
+The page queries Neutron REST/LB (`rest-lb.neutron.org`) to fetch:
+
+- `rate` from the contract raw storage key `rate`
+- `dasset` total supply via the bank `supply/by_denom` endpoint
+- contract `balance left` via the bank `balances/{address}/by_denom` endpoint
+
+Then it computes:
+
+- `totalAssetNeeded = dassetSupply * rate`
+- `dassetLeft = balanceLeftAsset / rate`
+- `dassetConverted = dassetSupply - dassetLeft`
 
 ## Local testing
 

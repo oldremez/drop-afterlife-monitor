@@ -1,21 +1,13 @@
+const API_BASE = "https://rest-lb.neutron.org";
+
+// Hardcoded sections (per request)
 const SECTIONS = [
   {
-    name: "Example Vault A",
-    smartContractAddress: "terra1deadbeef0000000000000000000000000000000",
-    dassetDenom: "dassetuaud",
-    assetDenom: "uusd",
-  },
-  {
-    name: "Example Vault B",
-    smartContractAddress: "terra1c0ffee0000000000000000000000000000000",
-    dassetDenom: "dassetumars",
-    assetDenom: "uluna",
-  },
-  {
-    name: "Example Vault C",
-    smartContractAddress: "cosmos1bada550000000000000000000000000000000",
-    dassetDenom: "dasseturan",
-    assetDenom: "uatom",
+    name: "dATOM converter",
+    smartContractAddress: "neutron15024sa6het7qrgccrx9wtxff7mh9qrcu9m6gvvlvez6em46ylscqk4kqj9",
+    dassetDenom:
+      "factory/neutron1k6hr0f83e7un2wjf29cspk7j69jrnskk65k3ek2nj9dztrlzpj6q00rtsa/udatom",
+    assetDenom: "ibc/C4CFF46FD6DE35CA4CF4CE031E643C8FDC9BA4B99AE598E9B0ED98FE3A2319F9",
   },
 ];
 
@@ -24,48 +16,44 @@ const COLORS = {
   left: "#2ee59d",
 };
 
-function stableHashToUnit(input) {
-  // Simple deterministic hash -> [0, 1). Avoids any external dependencies.
-  let h = 2166136261; // FNV-ish seed
-  for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i);
-    h = Math.imul(h, 16777619);
+function formatIntegerString(intString) {
+  const s = String(intString);
+  // Group every 3 digits from the end: 1234567 -> 1,234,567
+  return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+function safeBigIntFromDecimalString(s) {
+  // Accepts only base-10 integers (as returned by bank/supply endpoints).
+  // If you later need fractional parsing, do it before calling BigInt.
+  if (typeof s !== "string") return 0n;
+  if (!/^-?\d+$/.test(s.trim())) return 0n;
+  return BigInt(s.trim());
+}
+
+function parseDecimalToRational(decStr) {
+  // Converts decimal string like "1.301309" into {num, den} integers.
+  // num/den represents the original decimal exactly.
+  const s = String(decStr).trim();
+  const m = s.match(/^(-?\d+)(?:\.(\d+))?$/);
+  if (!m) return { num: 0n, den: 1n, decimals: 0, human: 0 };
+  const whole = m[1];
+  const frac = m[2] ?? "";
+  const sign = whole.startsWith("-") ? -1n : 1n;
+  const absWhole = whole.startsWith("-") ? whole.slice(1) : whole;
+  const decimals = frac.length;
+  const num = BigInt(absWhole + frac) * sign;
+  const den = 10n ** BigInt(decimals);
+  const human = Number(s);
+  return { num, den, decimals, human };
+}
+
+async function fetchJson(url) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status} ${res.statusText}: ${text.slice(0, 200)}`);
   }
-  const u = (h >>> 0) / 4294967296;
-  return u;
-}
-
-function formatNumber(x) {
-  const nf = new Intl.NumberFormat(undefined, {
-    maximumFractionDigits: x >= 1000 ? 2 : 6,
-    minimumFractionDigits: 0,
-  });
-  return nf.format(x);
-}
-
-function clamp01(x) {
-  return Math.min(1, Math.max(0, x));
-}
-
-function computeSectionMetrics(section) {
-  // Demo-only deterministic values derived from hardcoded inputs.
-  // Replace these with real on-chain queries / RPC calls as needed.
-  const seedBase = `${section.smartContractAddress}|${section.dassetDenom}|${section.assetDenom}`;
-
-  const exchangeRate = 0.05 + stableHashToUnit(`rate:${seedBase}`) * 3.0; // assetDenom per 1 dassetDenom
-
-  const totalDasset = 2500 + Math.floor(stableHashToUnit(`total:${seedBase}`) * 9_500_000); // dassetDenom units
-  const convertedRatio = 0.15 + stableHashToUnit(`ratio:${seedBase}`) * 0.7; // [0.15..0.85]
-
-  const dassetConverted = totalDasset * clamp01(convertedRatio);
-  const balanceLeft = totalDasset - dassetConverted;
-
-  return {
-    exchangeRate,
-    totalDasset,
-    dassetConverted,
-    balanceLeft,
-  };
+  return res.json();
 }
 
 function polarToCartesian(cx, cy, r, angleDeg) {
@@ -90,9 +78,11 @@ function describeArc(cx, cy, r, startAngle, endAngle) {
 }
 
 function renderPie(svgEl, converted, left) {
-  const total = Math.max(0, converted + left);
-  const convertedPct = total === 0 ? 0 : converted / total;
-  const leftPct = total === 0 ? 0 : left / total;
+  const convertedBi = safeBigIntFromDecimalString(converted);
+  const leftBi = safeBigIntFromDecimalString(left);
+  const total = convertedBi + leftBi;
+  const convertedPct = total === 0n ? 0 : Number((convertedBi * 1000000n) / total) / 1000000; // [0..1]
+  const leftPct = 1 - convertedPct;
 
   const cx = 100;
   const cy = 100;
@@ -120,6 +110,35 @@ function renderPie(svgEl, converted, left) {
   `;
 }
 
+function computeConversion({ dassetSupply, exchangeRateNum, exchangeRateDen, balanceLeftAsset }) {
+  // Assumption (matches your request): exchange rate is used as a plain decimal multiplier
+  // between dasset amount and asset amount. We apply it to base-unit integers.
+  //
+  // totalAssetNeeded = dassetSupply * rate
+  // dassetLeft = balanceLeftAsset / rate
+  // dassetConverted = dassetSupply - dassetLeft
+  if (exchangeRateNum === 0n) {
+    return {
+      dassetConverted: 0n,
+      dassetLeft: dassetSupply,
+      totalAssetNeeded: 0n,
+    };
+  }
+  const totalAssetNeeded = (dassetSupply * exchangeRateNum) / exchangeRateDen;
+
+  let dassetLeft = totalAssetNeeded === 0n ? 0n : (balanceLeftAsset * exchangeRateDen) / exchangeRateNum;
+  if (dassetLeft < 0n) dassetLeft = 0n;
+  if (dassetLeft > dassetSupply) dassetLeft = dassetSupply;
+
+  const dassetConverted = dassetSupply - dassetLeft;
+
+  return {
+    dassetConverted,
+    dassetLeft,
+    totalAssetNeeded,
+  };
+}
+
 function createSectionCard(section, metrics) {
   const card = document.createElement("section");
   card.className = "sectionCard";
@@ -135,7 +154,7 @@ function createSectionCard(section, metrics) {
 
   const exchangePill = document.createElement("div");
   exchangePill.className = "pill";
-  exchangePill.textContent = `Exchange rate: 1 ${section.dassetDenom} = ${metrics.exchangeRate.toFixed(6)} ${section.assetDenom}`;
+  exchangePill.textContent = `Exchange rate: 1 ${section.dassetDenom} = ${metrics.exchangeRateHuman} ${section.assetDenom}`;
 
   header.appendChild(title);
   header.appendChild(exchangePill);
@@ -158,11 +177,11 @@ function createSectionCard(section, metrics) {
   metricsRow.innerHTML = `
     <div class="metric">
       <p class="metric__k">Dasset converted</p>
-      <p class="metric__v">${formatNumber(metrics.dassetConverted)} ${section.dassetDenom}</p>
+      <p class="metric__v">${formatIntegerString(metrics.dassetConverted)} ${section.dassetDenom}</p>
     </div>
     <div class="metric">
-      <p class="metric__k">Balance left</p>
-      <p class="metric__v">${formatNumber(metrics.balanceLeft)} ${section.dassetDenom}</p>
+      <p class="metric__k">Balance left (asset)</p>
+      <p class="metric__v">${formatIntegerString(metrics.balanceLeftAsset)} ${section.assetDenom}</p>
     </div>
   `;
 
@@ -171,13 +190,13 @@ function createSectionCard(section, metrics) {
   pieArea.innerHTML = `
     <div class="pieHeader">
       <p class="pieHeader__t">Dasset converted (pie)</p>
-      <p class="pieHeader__p">Share of ${formatNumber(metrics.totalDasset)} ${section.dassetDenom}</p>
+      <p class="pieHeader__p">Share of ${formatIntegerString(metrics.dassetSupply)} ${section.dassetDenom}</p>
     </div>
     <div style="display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center;">
       <svg class="pieSvg" width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Dasset converted vs balance left pie chart"></svg>
       <div class="pieLegend">
-        <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatNumber(metrics.dassetConverted)}</span></div>
-        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left: <span style="font-weight:650;">${formatNumber(metrics.balanceLeft)}</span></div>
+        <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatIntegerString(metrics.dassetConverted)}</span></div>
+        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left (dasset): <span style="font-weight:650;">${formatIntegerString(metrics.dassetLeft)}</span></div>
       </div>
     </div>
   `;
@@ -188,20 +207,115 @@ function createSectionCard(section, metrics) {
   card.appendChild(pieArea);
 
   const svgEl = pieArea.querySelector("svg.pieSvg");
-  renderPie(svgEl, metrics.dassetConverted, metrics.balanceLeft);
+  renderPie(svgEl, metrics.dassetConverted, metrics.dassetLeft);
 
   return card;
 }
 
-function init() {
+async function queryContractRateRaw(contractAddress) {
+  // Your request: "exchange rate is queried as raw data 'rate' from the contract"
+  //
+  // Contract raw endpoint expects a base64(query-key) of the storage key bytes.
+  // For storage key "rate", the base64 is "cmF0ZQ==".
+  const queryKeyB64 = "cmF0ZQ==";
+  const url = `${API_BASE}/cosmwasm/wasm/v1/contract/${contractAddress}/raw/${encodeURIComponent(queryKeyB64)}`;
+
+  const resp = await fetchJson(url);
+  const dataB64 = resp?.data;
+  if (!dataB64) throw new Error("Missing contract raw data field");
+
+  // dataB64 is base64 of JSON-encoded content (often a quoted string).
+  const decoded = atob(dataB64);
+  let rateValue;
+  try {
+    rateValue = JSON.parse(decoded);
+  } catch {
+    rateValue = decoded;
+  }
+  const rate = parseDecimalToRational(String(rateValue));
+  return {
+    exchangeRateHuman: String(rateValue),
+    exchangeRateNum: rate.num,
+    exchangeRateDen: rate.den,
+    rateValue: String(rateValue),
+  };
+}
+
+async function querySupplyByDenom(denom) {
+  const url = `${API_BASE}/cosmos/bank/v1beta1/supply/by_denom?denom=${encodeURIComponent(denom)}`;
+  const resp = await fetchJson(url);
+  const amount = resp?.amount?.amount;
+  if (!amount) throw new Error("Missing supply.amount.amount field");
+  return safeBigIntFromDecimalString(amount);
+}
+
+async function queryBalanceByDenom(address, denom) {
+  const url = `${API_BASE}/cosmos/bank/v1beta1/balances/${address}/by_denom?denom=${encodeURIComponent(denom)}`;
+  const resp = await fetchJson(url);
+  const amount = resp?.balance?.amount;
+  if (!amount) throw new Error("Missing balances.balance.amount field");
+  return safeBigIntFromDecimalString(amount);
+}
+
+async function fetchSectionMetrics(section) {
+  const rate = await queryContractRateRaw(section.smartContractAddress);
+  const dassetSupply = await querySupplyByDenom(section.dassetDenom);
+  const balanceLeftAsset = await queryBalanceByDenom(section.smartContractAddress, section.assetDenom);
+
+  const conversion = computeConversion({
+    dassetSupply,
+    exchangeRateNum: rate.exchangeRateNum,
+    exchangeRateDen: rate.exchangeRateDen,
+    balanceLeftAsset,
+  });
+
+  return {
+    exchangeRateHuman: rate.exchangeRateHuman,
+    dassetSupply: conversion.dassetSupply ?? dassetSupply,
+    dassetConverted: conversion.dassetConverted.toString(),
+    dassetLeft: conversion.dassetLeft.toString(),
+    balanceLeftAsset: balanceLeftAsset.toString(),
+  };
+}
+
+async function init() {
   const container = document.getElementById("sections");
   if (!container) return;
 
   container.innerHTML = "";
 
-  for (const section of SECTIONS) {
-    const metrics = computeSectionMetrics(section);
-    container.appendChild(createSectionCard(section, metrics));
+  const results = await Promise.all(
+    SECTIONS.map(async (section) => {
+      try {
+        const metrics = await fetchSectionMetrics(section);
+        return { section, metrics, error: null };
+      } catch (e) {
+        return { section, metrics: null, error: e };
+      }
+    })
+  );
+
+  for (const r of results) {
+    if (!r.metrics) {
+      const card = document.createElement("section");
+      card.className = "sectionCard";
+      card.innerHTML = `
+        <div class="sectionCard__header">
+          <div>
+            <h2 class="sectionCard__name">${r.section.name}</h2>
+            <div style="margin-top: 10px;" class="pill">Contract: <span style="font-family: inherit; opacity: 0.95;">${r.section.smartContractAddress}</span></div>
+          </div>
+          <div class="pill" style="border-color: rgba(255, 107, 107, 0.45); color: rgba(255, 107, 107, 0.9);">Query failed</div>
+        </div>
+        <div style="color: rgba(255,255,255,0.7); font-size: 13px; line-height: 1.5; margin-top: 12px;">
+          ${String(r.error?.message ?? r.error ?? "Unknown error")}
+        </div>
+      `;
+      container.appendChild(card);
+      continue;
+    }
+
+    container.appendChild(createSectionCard(r.section, r.metrics));
   }
 }
 
