@@ -343,24 +343,22 @@ async function queryBalanceByDenom(address, denom) {
 async function fetchSectionMetrics(section) {
   const rate = await queryContractRateRaw(section.smartContractAddress);
   const dassetSupply = await querySupplyByDenom(section.dassetDenom);
+  const dassetConverted = await queryBalanceByDenom(section.smartContractAddress, section.dassetDenom);
   const balanceLeftAsset = await queryBalanceByDenom(section.smartContractAddress, section.assetDenom);
 
-  const conversion = computeConversion({
-    dassetSupply,
-    exchangeRateNum: rate.exchangeRateNum,
-    exchangeRateDen: rate.exchangeRateDen,
-    balanceLeftAsset,
-  });
+  // Remaining (unconverted) dASSET implied by total supply - converted balance.
+  let dassetLeft = dassetSupply - dassetConverted;
+  if (dassetLeft < 0n) dassetLeft = 0n;
 
   // Consistency check:
   // expectedAssetLeft = dassetLeft × rate, compared to actual asset balance left.
-  const expectedAssetLeft = (conversion.dassetLeft * rate.exchangeRateNum) / rate.exchangeRateDen;
+  const expectedAssetLeft = (dassetLeft * rate.exchangeRateNum) / rate.exchangeRateDen;
 
   return {
     exchangeRateHuman: rate.exchangeRateHuman,
-    dassetSupply: conversion.dassetSupply ?? dassetSupply,
-    dassetConverted: conversion.dassetConverted.toString(),
-    dassetLeft: conversion.dassetLeft.toString(),
+    dassetSupply: dassetSupply.toString(),
+    dassetConverted: dassetConverted.toString(),
+    dassetLeft: dassetLeft.toString(),
     balanceLeftAsset: balanceLeftAsset.toString(),
     check: {
       expectedAssetLeft,

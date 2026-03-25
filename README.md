@@ -20,9 +20,9 @@ The page queries Neutron REST/LB (`rest-lb.neutron.org`) to fetch:
 
 Then it computes:
 
-- `totalAssetNeeded = dassetSupply * rate`
-- `dassetLeft = balanceLeftAsset / rate`
-- `dassetConverted = dassetSupply - dassetLeft`
+- `dassetConverted = contract balance of dasset denom`
+- `dassetLeft = dassetSupply - dassetConverted`
+- consistency check: `dassetLeft * rate` (implied asset left) is compared to `balanceLeftAsset`
 
 ## Local testing
 
