@@ -5,6 +5,7 @@ const SECTIONS = [
   {
     name: "dATOM converter",
     smartContractAddress: "neutron15024sa6het7qrgccrx9wtxff7mh9qrcu9m6gvvlvez6em46ylscqk4kqj9",
+    withdrawalManagerAddress: "neutron1gcklauurx4ckyp0t8a6axl0500vy3n09y5utpspjg8ruxnln8erq2uumck",
     dassetName: "dATOM",
     dassetDenom:
       "factory/neutron1k6hr0f83e7un2wjf29cspk7j69jrnskk65k3ek2nj9dztrlzpj6q00rtsa/udatom",
@@ -14,6 +15,7 @@ const SECTIONS = [
   {
     name: "dNTRN converter",
     smartContractAddress: "neutron1xng27d3t2jnqx5s7m4ru4m3avqcqzlac96yk9srjf90cnm5sc2xqmj35wf",
+    withdrawalManagerAddress: "neutron1qmuwpaxwhea6zhnrakvhd09wvfmu8xvuweweljst5mjfru6m6d0st7wahc",
     dassetName: "dNTRN",
     dassetDenom:
       "factory/neutron1frc0p5czd9uaaymdkug2njz7dc7j65jxukp9apmt9260a8egujkspms2t2/udntrn",
@@ -23,6 +25,7 @@ const SECTIONS = [
   {
     name: "dTIA converter",
     smartContractAddress: "neutron17z8wx8a9t3a6vg2q2gtc9s8qyp34y7k7f7q5jnm7fma3guffckyq7w7kgx",
+    withdrawalManagerAddress: "neutron1l343cnfh85hjefxuhxhxyzvunanteu8gc5xu4teuf3v5yxlslj0s7f9f06",
     dassetName: "dTIA",
     dassetDenom:
       "factory/neutron1ut4c6pv4u6vyu97yw48y8g7mle0cat54848v6m97k977022lzxtsaqsgmq/udtia",
@@ -32,6 +35,7 @@ const SECTIONS = [
   {
     name: "deINIT converter",
     smartContractAddress: "neutron1v8fsmzzc0q2egt8dpmkwggv8tvcd73stu08pmx9l0hpx5vnj696szcf68a",
+    withdrawalManagerAddress: "neutron1w5jnlr2zgy58jwx6hdydeuuqkc2ch4jg7v672lasj0gyhew503ysh8kzy7",
     dassetName: "deINIT",
     dassetDenom:
       "factory/neutron10546f0nskmykr27s85l953gztyevxluqdd3ycl0guf648p68r2fsukxxnr/udinit",
@@ -252,6 +256,10 @@ function createSectionCard(section, metrics) {
       <p class="metric__k">Balance left (asset)</p>
       <p class="metric__v">${formatTokenAmount(metrics.balanceLeftAsset)} ${section.assetName}</p>
     </div>
+    <div class="metric">
+      <p class="metric__k">Unclaimed manual withdrawals</p>
+      <p class="metric__v">${formatTokenAmount(metrics.unclaimedManualWithdrawals)} ${section.assetName}</p>
+    </div>
   `;
   leftCol.appendChild(leftMetrics);
 
@@ -343,6 +351,10 @@ async function fetchSectionMetrics(section) {
   const dassetSupply = await querySupplyByDenom(section.dassetDenom);
   const dassetConverted = await queryBalanceByDenom(section.smartContractAddress, section.dassetDenom);
   const balanceLeftAsset = await queryBalanceByDenom(section.smartContractAddress, section.assetDenom);
+  // User request: show the asset amount held by the "withdrawal manager" contract.
+  const unclaimedManualWithdrawals = section.withdrawalManagerAddress
+    ? await queryBalanceByDenom(section.withdrawalManagerAddress, section.assetDenom)
+    : 0n;
 
   // Remaining (unconverted) dASSET implied by total supply - converted balance.
   let dassetLeft = dassetSupply - dassetConverted;
@@ -358,6 +370,7 @@ async function fetchSectionMetrics(section) {
     dassetConverted: dassetConverted.toString(),
     dassetLeft: dassetLeft.toString(),
     balanceLeftAsset: balanceLeftAsset.toString(),
+    unclaimedManualWithdrawals: unclaimedManualWithdrawals.toString(),
     check: {
       expectedAssetLeft,
       actualAssetLeft: balanceLeftAsset,
