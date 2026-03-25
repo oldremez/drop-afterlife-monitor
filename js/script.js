@@ -11,6 +11,33 @@ const SECTIONS = [
     assetName: "ATOM",
     assetDenom: "ibc/C4CFF46FD6DE35CA4CF4CE031E643C8FDC9BA4B99AE598E9B0ED98FE3A2319F9",
   },
+  {
+    name: "dNTRN converter",
+    smartContractAddress: "neutron1xng27d3t2jnqx5s7m4ru4m3avqcqzlac96yk9srjf90cnm5sc2xqmj35wf",
+    dassetName: "dNTRN",
+    dassetDenom:
+      "factory/neutron1frc0p5czd9uaaymdkug2njz7dc7j65jxukp9apmt9260a8egujkspms2t2/udntrn",
+    assetName: "NTRN",
+    assetDenom: "untrn",
+  },
+  {
+    name: "dTIA converter",
+    smartContractAddress: "neutron17z8wx8a9t3a6vg2q2gtc9s8qyp34y7k7f7q5jnm7fma3guffckyq7w7kgx",
+    dassetName: "dTIA",
+    dassetDenom:
+      "factory/neutron1ut4c6pv4u6vyu97yw48y8g7mle0cat54848v6m97k977022lzxtsaqsgmq/udtia",
+    assetName: "TIA",
+    assetDenom: "ibc/773B4D0A3CD667B2275D5A4A7A2F0909C0BA0F4059C0B9181E680DDF4965DCC7",
+  },
+  {
+    name: "deINIT converter",
+    smartContractAddress: "neutron1v8fsmzzc0q2egt8dpmkwggv8tvcd73stu08pmx9l0hpx5vnj696szcf68a",
+    dassetName: "deINIT",
+    dassetDenom:
+      "factory/neutron10546f0nskmykr27s85l953gztyevxluqdd3ycl0guf648p68r2fsukxxnr/udinit",
+    assetName: "LP-INIT-USDC",
+    assetDenom: "ibc/0AFE3A940F9F6030164DCFA96B4DA132E2DD234E11A44E2F88D279A9C34874FA",
+  },
 ];
 
 const COLORS = {
