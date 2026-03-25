@@ -159,8 +159,8 @@ function renderPie(svgEl, converted, left) {
 
   svgEl.innerHTML = `
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="transparent" stroke="rgba(255,255,255,0.12)" stroke-width="${strokeWidth}" />
-    ${convertedPathD ? `<path d="${convertedPathD}" fill="none" stroke="${COLORS.converted}" stroke-width="${strokeWidth}" stroke-linecap="round" />` : ""}
-    ${leftPathD ? `<path d="${leftPathD}" fill="none" stroke="${COLORS.left}" stroke-width="${strokeWidth}" stroke-linecap="round" />` : ""}
+    ${convertedPathD ? `<path d="${convertedPathD}" fill="none" stroke="${COLORS.converted}" stroke-width="${strokeWidth}" stroke-linecap="butt" />` : ""}
+    ${leftPathD ? `<path d="${leftPathD}" fill="none" stroke="${COLORS.left}" stroke-width="${strokeWidth}" stroke-linecap="butt" />` : ""}
     <g>
       <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="rgba(255,255,255,0.92)" font-size="16" font-weight="650">${pctForLabel(convertedPct)}%</text>
       <text x="${cx}" y="${cy + 16}" text-anchor="middle" fill="rgba(255,255,255,0.7)" font-size="12">converted</text>
