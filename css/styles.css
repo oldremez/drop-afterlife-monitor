@@ -211,6 +211,61 @@ body {
   line-height: 1.5;
 }
 
+/* Consistency check banner */
+.checkBanner {
+  border-radius: 12px;
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.checkBanner__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.checkBanner__title {
+  font-size: 13px;
+  color: var(--muted);
+}
+.checkBanner__statusText {
+  font-weight: 750;
+  font-size: 14px;
+}
+.checkBanner__desc {
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.84);
+  line-height: 1.35;
+}
+.checkOk {
+  background: rgba(46, 229, 157, 0.08);
+  border-color: rgba(46, 229, 157, 0.32);
+}
+.checkOk .checkBanner__statusText {
+  color: rgba(46, 229, 157, 1);
+}
+.checkBad {
+  background: rgba(255, 107, 107, 0.08);
+  border-color: rgba(255, 107, 107, 0.38);
+}
+.checkBad .checkBanner__statusText {
+  color: rgba(255, 107, 107, 1);
+}
+.alertIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 107, 107, 0.9);
+  color: rgba(255, 107, 107, 0.95);
+  font-weight: 800;
+  font-size: 12px;
+  margin-left: 6px;
+}
+
 code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 0.95em;

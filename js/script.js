@@ -235,6 +235,31 @@ function createSectionCard(section, metrics) {
   card.appendChild(header);
   card.appendChild(kv);
   card.appendChild(metricsRow);
+
+  const expectedAssetLeft = metrics?.check?.expectedAssetLeft ?? 0n;
+  const actualAssetLeft = metrics?.check?.actualAssetLeft ?? 0n;
+  const isCheckOk = expectedAssetLeft <= actualAssetLeft;
+
+  const checkEl = document.createElement("div");
+  checkEl.className = isCheckOk ? "checkBanner checkOk" : "checkBanner checkBad";
+  checkEl.innerHTML = `
+    <div class="checkBanner__top">
+      <div class="checkBanner__title">Consistency check</div>
+      <div class="checkBanner__status">
+        ${
+          isCheckOk
+            ? '<span class="checkBanner__statusText">OK</span>'
+            : '<span class="checkBanner__statusText">ALERT</span><span class="alertIcon" aria-hidden="true">!</span>'
+        }
+      </div>
+    </div>
+    <div class="checkBanner__desc">
+      dASSET left × rate = ${formatTokenAmount(expectedAssetLeft)} ${section.assetName}
+      (vs asset balance left = ${formatTokenAmount(actualAssetLeft)} ${section.assetName})
+    </div>
+  `;
+  card.appendChild(checkEl);
+
   card.appendChild(pieArea);
 
   const svgEl = pieArea.querySelector("svg.pieSvg");
@@ -300,12 +325,20 @@ async function fetchSectionMetrics(section) {
     balanceLeftAsset,
   });
 
+  // Consistency check:
+  // expectedAssetLeft = dassetLeft × rate, compared to actual asset balance left.
+  const expectedAssetLeft = (conversion.dassetLeft * rate.exchangeRateNum) / rate.exchangeRateDen;
+
   return {
     exchangeRateHuman: rate.exchangeRateHuman,
     dassetSupply: conversion.dassetSupply ?? dassetSupply,
     dassetConverted: conversion.dassetConverted.toString(),
     dassetLeft: conversion.dassetLeft.toString(),
     balanceLeftAsset: balanceLeftAsset.toString(),
+    check: {
+      expectedAssetLeft,
+      actualAssetLeft: balanceLeftAsset,
+    },
   };
 }
 
