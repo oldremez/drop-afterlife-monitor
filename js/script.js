@@ -207,41 +207,15 @@ function createSectionCard(section, metrics) {
   const title = document.createElement("div");
   title.innerHTML = `
     <h2 class="sectionCard__name">${section.name}</h2>
-    <div style="margin-top: 10px;" class="pill">Contract: <span style="font-family: inherit; opacity: 0.95;">${section.smartContractAddress}</span></div>
+    <div style="margin-top: 10px;" class="pill pill--wrap">Contract: <span style="font-family: inherit; opacity: 0.95;">${section.smartContractAddress}</span></div>
   `;
 
   const exchangePill = document.createElement("div");
-  exchangePill.className = "pill";
+  exchangePill.className = "pill pill--wrap";
   exchangePill.textContent = `Exchange rate: 1 ${section.dassetName} = ${metrics.exchangeRateHuman} ${section.assetName}`;
 
   header.appendChild(title);
   header.appendChild(exchangePill);
-
-  const kv = document.createElement("div");
-  kv.className = "kvList";
-  kv.innerHTML = `
-    <div class="kv">
-      <div class="kv__k">dASSET</div>
-      <div class="kv__v">${section.dassetName}</div>
-    </div>
-    <div class="kv">
-      <div class="kv__k">Asset</div>
-      <div class="kv__v">${section.assetName}</div>
-    </div>
-  `;
-
-  const metricsRow = document.createElement("div");
-  metricsRow.className = "metricsRow";
-  metricsRow.innerHTML = `
-    <div class="metric">
-      <p class="metric__k">Dasset converted</p>
-      <p class="metric__v">${formatTokenAmount(metrics.dassetConverted)} ${section.dassetName}</p>
-    </div>
-    <div class="metric">
-      <p class="metric__k">Balance left (asset)</p>
-      <p class="metric__v">${formatTokenAmount(metrics.balanceLeftAsset)} ${section.assetName}</p>
-    </div>
-  `;
 
   const pieArea = document.createElement("div");
   pieArea.className = "pieArea";
@@ -250,7 +224,7 @@ function createSectionCard(section, metrics) {
       <p class="pieHeader__t">${section.dassetName} converted (pie)</p>
       <p class="pieHeader__p">Share of ${formatTokenAmount(metrics.dassetSupply)} ${section.dassetName}</p>
     </div>
-    <div style="display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center;">
+    <div class="pieMain">
       <svg class="pieSvg" width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Dasset converted vs balance left pie chart"></svg>
       <div class="pieLegend">
         <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatTokenAmount(metrics.dassetConverted)}</span></div>
@@ -260,8 +234,26 @@ function createSectionCard(section, metrics) {
   `;
 
   card.appendChild(header);
-  card.appendChild(kv);
-  card.appendChild(metricsRow);
+
+  // Two-column layout under the header:
+  // - left: (line1 metrics) + (line2 consistency check)
+  // - right: pie panel only
+  const leftCol = document.createElement("div");
+  leftCol.className = "sectionCard__left";
+
+  const leftMetrics = document.createElement("div");
+  leftMetrics.className = "leftMetrics";
+  leftMetrics.innerHTML = `
+    <div class="metric">
+      <p class="metric__k">Dasset converted</p>
+      <p class="metric__v">${formatTokenAmount(metrics.dassetConverted)} ${section.dassetName}</p>
+    </div>
+    <div class="metric">
+      <p class="metric__k">Balance left (asset)</p>
+      <p class="metric__v">${formatTokenAmount(metrics.balanceLeftAsset)} ${section.assetName}</p>
+    </div>
+  `;
+  leftCol.appendChild(leftMetrics);
 
   const expectedAssetLeft = metrics?.check?.expectedAssetLeft ?? 0n;
   const actualAssetLeft = metrics?.check?.actualAssetLeft ?? 0n;
@@ -285,9 +277,15 @@ function createSectionCard(section, metrics) {
       (vs asset balance left = ${formatTokenAmount(actualAssetLeft)} ${section.assetName})
     </div>
   `;
-  card.appendChild(checkEl);
 
-  card.appendChild(pieArea);
+  leftCol.appendChild(checkEl);
+
+  const rightCol = document.createElement("div");
+  rightCol.className = "sectionCard__right";
+  rightCol.appendChild(pieArea);
+
+  card.appendChild(leftCol);
+  card.appendChild(rightCol);
 
   const svgEl = pieArea.querySelector("svg.pieSvg");
   renderPie(svgEl, metrics.dassetConverted, metrics.dassetLeft);

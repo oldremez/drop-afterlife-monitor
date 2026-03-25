@@ -72,21 +72,49 @@ body {
   padding: 16px;
   display: grid;
   grid-template-columns: 1fr;
+  grid-template-areas:
+    "header"
+    "left"
+    "right";
   gap: 14px;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 980px) {
   .sectionCard {
-    grid-template-columns: 1.1fr 0.9fr;
-    align-items: start;
+    grid-template-columns: 1fr minmax(280px, 360px);
+    grid-template-areas: "header header" "left right";
   }
 }
 
 .sectionCard__header {
+  grid-area: header;
   display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 10px;
+}
+
+.sectionCard__left {
+  grid-area: left;
+  display: grid;
+  gap: 14px;
+}
+
+.sectionCard__right {
+  grid-area: right;
+}
+
+.leftMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+@media (max-width: 560px) {
+  .leftMetrics {
+    grid-template-columns: 1fr;
+  }
 }
 
 .sectionCard__name {
@@ -104,6 +132,10 @@ body {
   white-space: nowrap;
 }
 
+.pill--wrap {
+  white-space: normal;
+}
+
 .kvList {
   display: grid;
   grid-template-columns: 1fr;
@@ -112,7 +144,7 @@ body {
 
 .kv {
   display: grid;
-  grid-template-columns: 150px 1fr;
+  grid-template-columns: minmax(110px, 35%) 1fr;
   gap: 10px;
   align-items: baseline;
 }
@@ -125,6 +157,12 @@ body {
 .kv__v {
   font-size: 14px;
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 420px) {
+  .kv {
+    grid-template-columns: 1fr;
+  }
 }
 
 .metricsRow {
@@ -185,6 +223,28 @@ body {
   gap: 10px;
   flex-wrap: wrap;
   margin-top: 10px;
+}
+
+.pieMain {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 14px;
+  align-items: center;
+}
+
+@media (max-width: 520px) {
+  .pieMain {
+    grid-template-columns: 1fr;
+  }
+  .pieLegend {
+    margin-top: 6px;
+  }
+  .pieSvg {
+    width: 100%;
+    height: auto;
+    max-width: 160px;
+    justify-self: center;
+  }
 }
 
 .legendItem {
