@@ -24,6 +24,35 @@ function formatIntegerString(intString) {
   return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
+const BASE_UNIT_DECIMALS = 6;
+const DISPLAY_DECIMALS = 2;
+
+function formatTokenAmount(baseUnitAmount) {
+  // Converts base-unit integers (e.g. 1e-6) into a decimal string with `DISPLAY_DECIMALS`.
+  // Uses integer math + rounding so it stays accurate.
+  const bi = typeof baseUnitAmount === "bigint" ? baseUnitAmount : safeBigIntFromDecimalString(baseUnitAmount);
+  const sign = bi < 0n ? "-" : "";
+  const abs = bi < 0n ? -bi : bi;
+
+  const factor = 10n ** BigInt(DISPLAY_DECIMALS); // 10^2
+  const baseFactor = 10n ** BigInt(BASE_UNIT_DECIMALS); // 10^6
+
+  // q is the amount scaled by 10^DISPLAY_DECIMALS
+  const scaled = abs * factor;
+  let q = scaled / baseFactor;
+  const r = scaled % baseFactor;
+
+  // Round half up
+  if (r * 2n >= baseFactor) q += 1n;
+
+  const intPart = q / factor;
+  const fracPart = q % factor;
+
+  const intStr = formatIntegerString(intPart.toString());
+  const fracStr = fracPart.toString().padStart(DISPLAY_DECIMALS, "0");
+  return `${sign}${intStr}.${fracStr}`;
+}
+
 function safeBigIntFromDecimalString(s) {
   // Accepts only base-10 integers (as returned by bank/supply endpoints).
   // If you later need fractional parsing, do it before calling BigInt.
@@ -179,11 +208,11 @@ function createSectionCard(section, metrics) {
   metricsRow.innerHTML = `
     <div class="metric">
       <p class="metric__k">Dasset converted</p>
-      <p class="metric__v">${formatIntegerString(metrics.dassetConverted)} ${section.dassetName}</p>
+      <p class="metric__v">${formatTokenAmount(metrics.dassetConverted)} ${section.dassetName}</p>
     </div>
     <div class="metric">
       <p class="metric__k">Balance left (asset)</p>
-      <p class="metric__v">${formatIntegerString(metrics.balanceLeftAsset)} ${section.assetName}</p>
+      <p class="metric__v">${formatTokenAmount(metrics.balanceLeftAsset)} ${section.assetName}</p>
     </div>
   `;
 
@@ -192,13 +221,13 @@ function createSectionCard(section, metrics) {
   pieArea.innerHTML = `
     <div class="pieHeader">
       <p class="pieHeader__t">${section.dassetName} converted (pie)</p>
-      <p class="pieHeader__p">Share of ${formatIntegerString(metrics.dassetSupply)} ${section.dassetName}</p>
+      <p class="pieHeader__p">Share of ${formatTokenAmount(metrics.dassetSupply)} ${section.dassetName}</p>
     </div>
     <div style="display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center;">
       <svg class="pieSvg" width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Dasset converted vs balance left pie chart"></svg>
       <div class="pieLegend">
-        <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatIntegerString(metrics.dassetConverted)}</span></div>
-        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left (${section.dassetName}): <span style="font-weight:650;">${formatIntegerString(metrics.dassetLeft)}</span></div>
+        <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatTokenAmount(metrics.dassetConverted)}</span></div>
+        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left (${section.dassetName}): <span style="font-weight:650;">${formatTokenAmount(metrics.dassetLeft)}</span></div>
       </div>
     </div>
   `;
