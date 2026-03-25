@@ -5,8 +5,10 @@ const SECTIONS = [
   {
     name: "dATOM converter",
     smartContractAddress: "neutron15024sa6het7qrgccrx9wtxff7mh9qrcu9m6gvvlvez6em46ylscqk4kqj9",
+    dassetName: "dATOM",
     dassetDenom:
       "factory/neutron1k6hr0f83e7un2wjf29cspk7j69jrnskk65k3ek2nj9dztrlzpj6q00rtsa/udatom",
+    assetName: "ATOM",
     assetDenom: "ibc/C4CFF46FD6DE35CA4CF4CE031E643C8FDC9BA4B99AE598E9B0ED98FE3A2319F9",
   },
 ];
@@ -154,7 +156,7 @@ function createSectionCard(section, metrics) {
 
   const exchangePill = document.createElement("div");
   exchangePill.className = "pill";
-  exchangePill.textContent = `Exchange rate: 1 ${section.dassetDenom} = ${metrics.exchangeRateHuman} ${section.assetDenom}`;
+  exchangePill.textContent = `Exchange rate: 1 ${section.dassetName} = ${metrics.exchangeRateHuman} ${section.assetName}`;
 
   header.appendChild(title);
   header.appendChild(exchangePill);
@@ -163,12 +165,12 @@ function createSectionCard(section, metrics) {
   kv.className = "kvList";
   kv.innerHTML = `
     <div class="kv">
-      <div class="kv__k">Dasset denom</div>
-      <div class="kv__v">${section.dassetDenom}</div>
+      <div class="kv__k">dASSET</div>
+      <div class="kv__v">${section.dassetName}</div>
     </div>
     <div class="kv">
-      <div class="kv__k">Asset denom</div>
-      <div class="kv__v">${section.assetDenom}</div>
+      <div class="kv__k">Asset</div>
+      <div class="kv__v">${section.assetName}</div>
     </div>
   `;
 
@@ -177,11 +179,11 @@ function createSectionCard(section, metrics) {
   metricsRow.innerHTML = `
     <div class="metric">
       <p class="metric__k">Dasset converted</p>
-      <p class="metric__v">${formatIntegerString(metrics.dassetConverted)} ${section.dassetDenom}</p>
+      <p class="metric__v">${formatIntegerString(metrics.dassetConverted)} ${section.dassetName}</p>
     </div>
     <div class="metric">
       <p class="metric__k">Balance left (asset)</p>
-      <p class="metric__v">${formatIntegerString(metrics.balanceLeftAsset)} ${section.assetDenom}</p>
+      <p class="metric__v">${formatIntegerString(metrics.balanceLeftAsset)} ${section.assetName}</p>
     </div>
   `;
 
@@ -189,14 +191,14 @@ function createSectionCard(section, metrics) {
   pieArea.className = "pieArea";
   pieArea.innerHTML = `
     <div class="pieHeader">
-      <p class="pieHeader__t">Dasset converted (pie)</p>
-      <p class="pieHeader__p">Share of ${formatIntegerString(metrics.dassetSupply)} ${section.dassetDenom}</p>
+      <p class="pieHeader__t">${section.dassetName} converted (pie)</p>
+      <p class="pieHeader__p">Share of ${formatIntegerString(metrics.dassetSupply)} ${section.dassetName}</p>
     </div>
     <div style="display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center;">
       <svg class="pieSvg" width="150" height="150" viewBox="0 0 200 200" role="img" aria-label="Dasset converted vs balance left pie chart"></svg>
       <div class="pieLegend">
         <div class="legendItem"><span class="swatch" style="background:${COLORS.converted};"></span> Converted: <span style="font-weight:650;">${formatIntegerString(metrics.dassetConverted)}</span></div>
-        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left (dasset): <span style="font-weight:650;">${formatIntegerString(metrics.dassetLeft)}</span></div>
+        <div class="legendItem"><span class="swatch" style="background:${COLORS.left};"></span> Left (${section.dassetName}): <span style="font-weight:650;">${formatIntegerString(metrics.dassetLeft)}</span></div>
       </div>
     </div>
   `;
