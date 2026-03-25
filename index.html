@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drop Afterlife Monitor</title>
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <header class="pageHeader">
+      <div class="pageHeader__inner">
+        <h1 class="pageHeader__title">Drop Afterlife Monitor</h1>
+        <p class="pageHeader__subtitle">Section summary: exchange rate, converted amount, and remaining balance.</p>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="sections" class="sectionsGrid" aria-live="polite"></div>
+
+      <footer class="footer">
+        <div class="footer__muted">
+          Values are currently demo-derived from the hardcoded section inputs. Replace the mock functions in
+          <code>js/script.js</code> with on-chain queries if needed.
+        </div>
+      </footer>
+    </main>
+
+    <script src="./js/script.js" type="module"></script>
+  </body>
+</html>
