@@ -256,10 +256,6 @@ function createSectionCard(section, metrics) {
       <p class="metric__k">Balance left (asset)</p>
       <p class="metric__v">${formatTokenAmount(metrics.balanceLeftAsset)} ${section.assetName}</p>
     </div>
-    <div class="metric">
-      <p class="metric__k">Unclaimed manual withdrawals</p>
-      <p class="metric__v">${formatTokenAmount(metrics.unclaimedManualWithdrawals)} ${section.assetName}</p>
-    </div>
   `;
   leftCol.appendChild(leftMetrics);
 
@@ -287,6 +283,15 @@ function createSectionCard(section, metrics) {
   `;
 
   leftCol.appendChild(checkEl);
+
+  // Requested by user: show this line below the Consistency check panel.
+  const unclaimedManualWithdrawalsEl = document.createElement("div");
+  unclaimedManualWithdrawalsEl.className = "metric";
+  unclaimedManualWithdrawalsEl.innerHTML = `
+    <p class="metric__k">Unclaimed manual withdrawals</p>
+    <p class="metric__v">${formatTokenAmount(metrics.unclaimedManualWithdrawals)} ${section.assetName}</p>
+  `;
+  leftCol.appendChild(unclaimedManualWithdrawalsEl);
 
   const rightCol = document.createElement("div");
   rightCol.className = "sectionCard__right";
