@@ -1,5 +1,9 @@
 const API_BASE = "https://rest-lb.neutron.org";
 
+// Circulating dASSET supply for this page = chain supply minus this contract's balance of each dASSET denom.
+const DASSET_SUPPLY_EXCLUDED_ADDRESS =
+  "neutron1suhgf5svhu4usrurvxzlgn54ksxmn8gljarjtxqnapv8kjnp4nrstdxvff";
+
 // Hardcoded sections (per request)
 const SECTIONS = [
   {
@@ -351,9 +355,22 @@ async function queryBalanceByDenom(address, denom) {
   return safeBigIntFromDecimalString(amount);
 }
 
+async function queryBalanceByDenomOrZero(address, denom) {
+  const url = `${API_BASE}/cosmos/bank/v1beta1/balances/${address}/by_denom?denom=${encodeURIComponent(denom)}`;
+  const res = await fetch(url);
+  if (!res.ok) return 0n;
+  const resp = await res.json();
+  const amount = resp?.balance?.amount;
+  if (!amount) return 0n;
+  return safeBigIntFromDecimalString(amount);
+}
+
 async function fetchSectionMetrics(section) {
   const rate = await queryContractRateRaw(section.smartContractAddress);
-  const dassetSupply = await querySupplyByDenom(section.dassetDenom);
+  const dassetSupplyRaw = await querySupplyByDenom(section.dassetDenom);
+  const excludedSupplyBalance = await queryBalanceByDenomOrZero(DASSET_SUPPLY_EXCLUDED_ADDRESS, section.dassetDenom);
+  let dassetSupply = dassetSupplyRaw - excludedSupplyBalance;
+  if (dassetSupply < 0n) dassetSupply = 0n;
   const dassetConverted = await queryBalanceByDenom(section.smartContractAddress, section.dassetDenom);
   const balanceLeftAsset = await queryBalanceByDenom(section.smartContractAddress, section.assetDenom);
   // User request: show the asset amount held by the "withdrawal manager" contract.
